@@ -1,0 +1,450 @@
+:root {
+  --charcoal: #18181B;
+  --ink-black: #111111;
+  --brushed-silver: #E4E4E7;
+  --warm-cream: #FFF8E7;
+  --studio-amber: #FFB703;
+  --rec-red: #EF233C;
+}
+
+* {
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: transparent;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif;
+}
+
+#stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.pet-container {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 108px;
+  height: 122px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  pointer-events: auto;
+  cursor: grab;
+  will-change: transform;
+}
+
+.pet-container.dragging {
+  cursor: grabbing;
+}
+
+.stage-aura {
+  position: absolute;
+  left: -34px;
+  right: -34px;
+  top: -28px;
+  bottom: -14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, rgba(255, 183, 3, 0.28) 0%, rgba(24, 24, 27, 0.72) 60%, rgba(24, 24, 27, 0) 76%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.mascot-svg {
+  position: relative;
+  z-index: 5;
+  overflow: visible;
+  pointer-events: auto;
+  filter: drop-shadow(0 8px 14px rgba(17, 17, 17, 0.24));
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* Warm Cream Speech Bubble with Crisp Studio Outline */
+.speech-bubble {
+  position: absolute;
+  bottom: 118px;
+  left: 50%;
+  transform: translateX(-50%) scale(1);
+  transform-origin: bottom center;
+  min-width: 104px;
+  max-width: 195px;
+  padding: 7px 11px;
+  background: var(--warm-cream);
+  color: var(--ink-black);
+  border: 2.5px solid var(--ink-black);
+  border-radius: 12px;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.32;
+  text-align: center;
+  box-shadow: 3px 3px 0 var(--ink-black);
+  pointer-events: auto;
+  z-index: 20;
+  transition: opacity 0.16s cubic-bezier(0.34, 1.56, 0.64, 1),
+              transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.speech-bubble.hidden {
+  display: block !important;
+  opacity: 0;
+  transform: translateX(-50%) scale(0.75) translateY(8px);
+  pointer-events: none;
+}
+
+.speech-bubble.accent-amber {
+  background: #FFF3CC;
+  border-color: var(--ink-black);
+}
+
+.speech-bubble.accent-red {
+  background: #FFE5E8;
+  border-color: var(--ink-black);
+}
+
+.speech-tail {
+  position: absolute;
+  bottom: -7px;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  background: inherit;
+  border-right: 2.5px solid var(--ink-black);
+  border-bottom: 2.5px solid var(--ink-black);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+/* Particle Layer */
+.particle-layer {
+  position: absolute;
+  inset: -44px -36px 0 -36px;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 15;
+}
+
+.particle {
+  position: absolute;
+  font-weight: 800;
+  pointer-events: none;
+  will-change: transform, opacity;
+  text-shadow: 0 1px 0 rgba(17, 17, 17, 0.35);
+}
+
+.particle-droplet {
+  width: 10px;
+  height: 13px;
+  border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
+  background: #38BDF8;
+  border: 2px solid var(--ink-black);
+}
+
+.particle-steam {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--warm-cream);
+  border: 2px solid var(--ink-black);
+}
+
+.particle-spark {
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  border: 1.5px solid var(--ink-black);
+}
+
+/* UI Cards (Onboarding, Walkthrough, Task Modal) */
+.ui-card {
+  position: absolute;
+  bottom: 124px;
+  right: 0;
+  width: 236px;
+  padding: 11px 13px;
+  background: var(--warm-cream);
+  color: var(--ink-black);
+  border: 2.5px solid var(--ink-black);
+  border-radius: 14px;
+  box-shadow: 3.5px 3.5px 0 var(--ink-black);
+  pointer-events: auto;
+  z-index: 30;
+}
+
+.ui-card-title {
+  font-size: 12px;
+  font-weight: 800;
+  margin-bottom: 6px;
+}
+
+.ui-card-body {
+  margin: 0 0 10px 0;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.tutorial-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 5px;
+}
+
+.tutorial-header .ui-card-title {
+  margin-bottom: 0;
+}
+
+.step-badge {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--studio-amber);
+  color: var(--ink-black);
+  border: 2px solid var(--ink-black);
+}
+
+.ui-form {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.ui-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.ui-input {
+  width: 100%;
+  padding: 5px 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-black);
+  background: #FFFFFF;
+  border: 2px solid var(--ink-black);
+  border-radius: 8px;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.ui-input:focus {
+  border-color: var(--studio-amber);
+}
+
+.ui-input-sm {
+  width: 62px;
+  padding: 3px 6px;
+  text-align: center;
+}
+
+.ui-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.ui-btn {
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ink-black);
+  border: 2px solid var(--ink-black);
+  border-radius: 8px;
+  cursor: pointer;
+  box-shadow: 1.5px 1.5px 0 var(--ink-black);
+}
+
+.ui-btn:active {
+  transform: translate(1px, 1px);
+  box-shadow: none;
+}
+
+.ui-btn-amber {
+  background: var(--studio-amber);
+  color: var(--ink-black);
+}
+
+.ui-btn-ghost {
+  background: transparent;
+  box-shadow: none;
+}
+
+.mode-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+.mode-btn {
+  padding: 4px 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: #FFFFFF;
+  color: var(--ink-black);
+  border: 2px solid var(--ink-black);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.mode-btn.active {
+  background: var(--studio-amber);
+}
+
+.countdown-options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.preset-row {
+  display: flex;
+  gap: 5px;
+}
+
+.preset-btn {
+  flex: 1;
+  padding: 3px 0;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: #FFFFFF;
+  border: 2px solid var(--ink-black);
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.preset-btn.active {
+  background: #FFF3CC;
+  border-color: var(--ink-black);
+}
+
+.custom-mins-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* Quick Timer Hover Trigger */
+.timer-trigger-btn {
+  position: absolute;
+  top: 6px;
+  right: 2px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--charcoal);
+  color: var(--studio-amber);
+  border: 2px solid var(--ink-black);
+  box-shadow: 1.5px 1.5px 0 var(--ink-black);
+  font-size: 12px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transform: scale(0.85);
+  transition: opacity 0.16s ease, transform 0.16s ease;
+  pointer-events: auto;
+  z-index: 22;
+}
+
+.pet-container:hover .timer-trigger-btn {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Active Task Pill Badge: Minimal Dark & Amber */
+.task-pill {
+  position: absolute;
+  bottom: -24px;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 215px;
+  padding: 4px 9px;
+  background: var(--charcoal);
+  color: var(--studio-amber);
+  border: 2px solid var(--ink-black);
+  border-radius: 999px;
+  box-shadow: 2.5px 2.5px 0 var(--ink-black);
+  font-size: 10.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  pointer-events: auto;
+  z-index: 25;
+}
+
+.task-pill-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--rec-red);
+  border: 1.5px solid var(--ink-black);
+  flex-shrink: 0;
+}
+
+.task-pill.paused .task-pill-dot {
+  background: var(--studio-amber);
+}
+
+.task-pill-name {
+  color: var(--brushed-silver);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 90px;
+}
+
+.task-pill-clock {
+  color: var(--studio-amber);
+  font-variant-numeric: tabular-nums;
+}
+
+.task-pill-controls {
+  display: none;
+  align-items: center;
+  gap: 3px;
+  margin-left: 2px;
+}
+
+.task-pill:hover .task-pill-controls {
+  display: inline-flex;
+}
+
+.pill-icon-btn {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  background: var(--studio-amber);
+  color: var(--ink-black);
+  border: 1.5px solid var(--ink-black);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.pill-icon-btn.pill-stop {
+  background: var(--brushed-silver);
+  color: var(--ink-black);
+}
