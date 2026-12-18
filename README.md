@@ -41,6 +41,6 @@ npm run dist
    *(Optional: To enable global typing detection across other apps on macOS, grant Accessibility permission to the app/terminal in **System Settings → Privacy & Security → Accessibility**.)*
 3. Package the macOS `.dmg` and `.zip` (Apple Silicon `arm64` & Intel `x64`) into `dist/`:
    ```bash
-   npm run dist:mac
+npx electron-builder --mac --publish never
    ```
    *(Note: macOS `.dmg` builds must be run on macOS because Apple's `hdiutil` and macOS packaging tools are only available on Mac.)*
