@@ -1,12 +1,9 @@
 (() => {
   'use strict';
 
-  const STORAGE_KEY = 'create_media_studio_companion_v1';
-  const WATER_INTERVAL_MS = 90 * 60 * 1000;   // 90 minutes
-  const STRETCH_INTERVAL_MS = 120 * 60 * 1000; // 120 minutes
-  const GANG_INTERVAL_MS = 38 * 60 * 1000;    // ~38 minutes autonomous check-in
-  const SLEEPY_IDLE_MS = 5 * 60 * 1000;       // 5 minutes of inactivity
-  const WORKING_IDLE_MS = 4000;               // 4 seconds of typing silence
+  const STORAGE_KEY = 'create_media_companion_v2';
+  const SLEEP_IDLE_SECONDS = 300; // 5 minutes of zero system mouse/keyboard activity
+  const ACTIVE_IDLE_SECONDS = 6;  // < 6s means actively working
 
   // ---------------------------------------------------------------------------
   // 1. 60fps Spring Physics Simulator
@@ -54,7 +51,7 @@
       return this.ctx;
     }
 
-    tone(freqStart, freqEnd, duration, type = 'sine', gainPeak = 0.07, delay = 0) {
+    tone(freqStart, freqEnd, duration, type = 'sine', gainPeak = 0.065, delay = 0) {
       const ctx = this.ensureContext();
       if (!ctx) return;
       const now = ctx.currentTime + delay;
@@ -74,27 +71,18 @@
       osc.stop(now + duration + 0.02);
     }
 
-    hype() {
-      // Soft lo-fi blip
-      this.tone(392, 523.25, 0.12, 'sine', 0.05);
-    }
-
-    irritated() {
-      // Vinyl/mic tap
-      this.tone(480, 320, 0.11, 'triangle', 0.055, 0);
-      this.tone(340, 240, 0.14, 'triangle', 0.055, 0.1);
+    pet() {
+      this.tone(440, 587.33, 0.13, 'sine', 0.05);
     }
 
     poke() {
-      // Mic pop recoil
-      this.tone(210, 490, 0.15, 'triangle', 0.075);
+      this.tone(220, 480, 0.14, 'triangle', 0.07);
     }
 
     water() {
-      // Soft gulp chime
-      this.tone(340, 500, 0.09, 'sine', 0.055, 0);
-      this.tone(420, 630, 0.09, 'sine', 0.055, 0.11);
-      this.tone(520, 780, 0.11, 'sine', 0.055, 0.22);
+      this.tone(360, 520, 0.09, 'sine', 0.055, 0);
+      this.tone(440, 660, 0.09, 'sine', 0.055, 0.11);
+      this.tone(540, 810, 0.12, 'sine', 0.055, 0.22);
     }
 
     stretch() {
@@ -103,12 +91,10 @@
       });
     }
 
-    stageMode() {
-      // Warm stage chord + crowd-cheer shimmer
-      [261.63, 329.63, 392.0, 523.25, 659.25].forEach((freq, i) => {
-        this.tone(freq, freq * 1.01, 0.28, 'triangle', 0.055, i * 0.06);
+    dance() {
+      [329.63, 440, 554.37, 659.25].forEach((freq, i) => {
+        this.tone(freq, freq, 0.18, 'triangle', 0.05, i * 0.07);
       });
-      this.tone(783.99, 1046.5, 0.32, 'sine', 0.045, 0.28);
     }
 
     celebrate() {
@@ -119,84 +105,43 @@
   }
 
   // ---------------------------------------------------------------------------
-  // 3. Non-Repeating Dialogue Bank (Dynamic {userName} & {taskName})
+  // 3. Non-Repeating Dialogue Bank
   // ---------------------------------------------------------------------------
   const DIALOGUE = {
-    hype_up: [
-      'Bars.',
-      'That’s a hook right there.',
-      'The studio’s alive today.',
-      'Keep that cadence going, {userName}.',
-      'Clean take. Run it back.'
-    ],
-    irritated: [
-      "Bro chill, I'm trying to mix this!",
-      'Yo, hands off the capsule, {userName}!',
-      'Easy on the gain knob, man!'
+    pet: [
+      'Locked in with you, {userName}!',
+      'Feels good—keep creating, {userName}.',
+      'Clean cut. Keep that flow going!'
     ],
     poke: [
-      'Yo, mind the mic!',
-      'Check one, two... RUDE.',
-      "Don't bump the table!",
-      'Watch the pop filter, {userName}!'
+      'Hey! Watch the headphones!',
+      'Yo {userName}, careful with the rig!',
+      'Not while I’m exporting!'
     ],
-    stage_mode: [
-      'ONE DAY, SOLD OUT CROWD.',
-      'Got that chulll to hit the stage!',
-      'Lights on. Mic hot. Let’s go.',
-      'Hands up! Create Media live!',
-      'Hear that crowd, {userName}?!'
-    ],
-    gang_shoutout: [
-      'Call the gang, we need a late-night session.',
-      'Send the draft to the boys.',
-      'Studio table > everything else.',
-      'Yo {userName}, when are the boys pulling up?'
-    ],
-    water_break: [
-      'Drink water, {userName}. Save those vocals. 💧',
-      'Hydration check, {userName}. Protect the chords! 💧',
-      '90-min vocal check: sip some water, bro. 💧'
-    ],
-    stretch_break: [
-      'Stand up, shake it out, {userName}. Back to the grind in 2.',
-      'Shoulder roll, {userName}. Studio posture check!',
-      'Stretch it out—next verse hits harder after a reset.'
-    ],
-    working_laptop: [
-      'Locked in on Create Media mode.',
-      'Building the empire, {userName}.',
-      'Clean deck, clean flow.'
-    ],
-    working_notebook: [
-      'Scribbling bars with you, {userName}.',
-      'Catching a melody right here...',
-      'Ink on paper. Keep cooking.'
-    ],
-    dizzy: [
-      'Whoa—mic check, room is spinning!',
-      'Easy on the boom arm, {userName}!'
-    ],
-    sleepy: [
-      'Zzz... dreaming of sold-out arenas...',
-      'Standby mode... mic cooling down...'
+    dance: [
+      'Beat’s hitting right now! 🎶',
+      'Studio vibe check—let’s go, {userName}!',
+      'Action! Roll the cameras!'
     ],
     wake: [
-      'Mic hot! Back in the booth, {userName}.',
-      'Where were we? Beat’s still warm.'
+      'Back online, {userName}! What are we cutting?',
+      'Mic hot, timeline ready!'
+    ],
+    dizzy: [
+      'Whoa—camera shake is real!',
+      'Easy on the gimbal, {userName}!'
     ],
     task_start: [
-      'Locked in on "{taskName}"! Let’s cook.',
-      '"{taskName}" — clock is rolling, {userName}.'
+      'Rolling on "{taskName}"! Let’s lock in.',
+      '"{taskName}" — timer is live, {userName}.'
     ],
     task_nudge: [
       'Still cooking on "{taskName}", {userName}.',
-      'Stay in the pocket on "{taskName}".',
-      'Keep stacking bars on "{taskName}"!'
+      'Stay in the zone on "{taskName}".'
     ],
     task_complete: [
-      'Done with "{taskName}", {userName}! Sold out energy! ✨',
-      'Wrapped "{taskName}"! That’s a wrap, {userName}! 🎤'
+      'Wrapped "{taskName}", {userName}! Clean cut! ✨',
+      'Done with "{taskName}"! Export ready, {userName}! 🎬'
     ]
   };
 
@@ -208,13 +153,10 @@
       idx = (idx + 1 + Math.floor(Math.random() * (list.length - 1))) % list.length;
     }
     lastLineIndex[key] = idx;
-
     let text = list[idx];
     const safeName = (vars.userName || 'bro').trim();
     text = text.replace(/\{userName\}/g, safeName);
-    if (vars.taskName) {
-      text = text.replace(/\{taskName\}/g, vars.taskName);
-    }
+    if (vars.taskName) text = text.replace(/\{taskName\}/g, vars.taskName);
     return text;
   }
 
@@ -222,34 +164,30 @@
   // 4. DOM References
   // ---------------------------------------------------------------------------
   const petContainer = document.getElementById('pet-container');
-  const stageAura = document.getElementById('stage-aura');
   const mascotSvg = document.getElementById('mascot-svg');
-  const micRig = document.getElementById('mic-rig');
+  const creatorRig = document.getElementById('creator-rig');
+  const headGroup = document.getElementById('head-group');
   const groundShadow = document.getElementById('ground-shadow');
-  const headphonesEl = document.getElementById('headphones');
-  const headphoneGlow = document.getElementById('headphone-glow');
   const leftArm = document.getElementById('leftArm');
   const rightArm = document.getElementById('rightArm');
   const leftFoot = document.getElementById('leftFoot');
   const rightFoot = document.getElementById('rightFoot');
-  const recLed = document.getElementById('rec-led');
-  const recHalo = document.getElementById('rec-halo');
+  const angerMark = document.getElementById('anger-mark');
 
   const eyesOpen = document.getElementById('eyes-open');
   const eyesHappy = document.getElementById('eyes-happy');
   const eyesClosed = document.getElementById('eyes-closed');
   const eyesAngry = document.getElementById('eyes-angry');
   const eyesDizzy = document.getElementById('eyes-dizzy');
-  const eyesHype = document.getElementById('eyes-hype');
   const pupilLeft = document.getElementById('pupil-left');
   const pupilRight = document.getElementById('pupil-right');
   const mouthPath = document.getElementById('mouth-path');
 
-  const propSpotlight = document.getElementById('prop-spotlight');
-  const propTable = document.getElementById('prop-table');
+  const propClapperboard = document.getElementById('prop-clapperboard');
   const propLaptop = document.getElementById('prop-laptop');
-  const propNotebook = document.getElementById('prop-notebook');
-  const propMiniMic = document.getElementById('prop-mini-mic');
+  const propTablet = document.getElementById('prop-tablet');
+  const propCamera = document.getElementById('prop-camera');
+  const propMagnifier = document.getElementById('prop-magnifier');
   const propWaterBottle = document.getElementById('prop-water-bottle');
 
   const speechBubble = document.getElementById('speech-bubble');
@@ -298,7 +236,7 @@
 
   const saved = loadSavedState();
   const state = {
-    mode: 'idle', // idle | head_pat | irritated | poke | stage_mode | dragging | dizzy | working | gang_shoutout | water_break | stretch_break | sleepy
+    mode: 'idle', // idle | editing | pet | poke | dance | dragging | dizzy | water_break | stretch_break | sleepy
     userName: typeof saved.userName === 'string' ? saved.userName : '',
     hasCompletedTutorial: Boolean(saved.hasCompletedTutorial),
     completedTasksCount: typeof saved.completedTasksCount === 'number' ? saved.completedTasksCount : 0,
@@ -310,21 +248,15 @@
     screenHeight: window.innerHeight,
     cursorX: window.innerWidth / 2,
     cursorY: window.innerHeight / 2,
-    lastActivityAt: Date.now(),
-    lastTypingAt: 0,
-    workingProp: 'laptop', // 'laptop' | 'notebook'
-    workPropSwitchAt: 0,
+    systemIdleSeconds: 0,
+    idleProp: 'clapperboard', // 'clapperboard' | 'camera' | 'magnifier' | 'tablet'
+    nextIdlePropAt: Date.now() + 25000,
     modeTimer: null,
     speechTimer: null,
     isBlinking: false,
     nextBlinkAt: Date.now() + 2600,
     patScore: 0,
-    lastPatAngle: 0,
     lastPatPos: null,
-    patBurstCount: 0,
-    patBurstResetAt: 0,
-    headphoneGlowLevel: 0,
-    recFlashUntil: 0,
     isDragging: false,
     dragMoved: false,
     dragStartMouseX: 0,
@@ -335,7 +267,7 @@
     particleCooldown: 0,
     tutorialActive: false,
     tutorialStep: 0,
-    task: saved.activeTask || null // { name, mode: 'stopwatch'|'countdown', durationSec, elapsedSec, paused }
+    task: saved.activeTask || null
   };
 
   function saveState() {
@@ -366,9 +298,8 @@
     scaleY: new Spring(1, 290, 17),
     translateY: new Spring(0, 260, 18),
     rotation: new Spring(0, 220, 15),
-    headBob: new Spring(0, 200, 14),
-    headphoneY: new Spring(-16, 200, 16), // -16 = tilted on top of head, 0 = locked over ears, 8 = slipped down
-    headphoneTilt: new Spring(-10, 200, 16),
+    headTilt: new Spring(0, 200, 16),
+    headY: new Spring(0, 200, 16),
     leftArmRot: new Spring(0, 220, 16),
     rightArmRot: new Spring(0, 220, 16),
     leftFootRot: new Spring(0, 200, 14),
@@ -378,19 +309,19 @@
   };
 
   const MOUTHS = {
-    smirk: 'M99 111 Q110 118 122 109',
-    hypeGrin: 'M95 109 Q110 124 125 109 Q110 114 95 109 Z',
-    singingOpen: 'M100 108 Q110 104 120 108 Q121 122 110 122 Q99 122 100 108 Z',
-    grit: 'M99 113 L121 113',
-    shocked: 'M104 111 A6 6 0 1 0 116 111 A6 6 0 1 0 104 111',
-    sleepy: 'M102 113 Q110 116 118 113',
-    gulp: 'M105 110 A5 6 0 1 0 115 110 A5 6 0 1 0 105 110'
+    neutral: 'M105 114 Q110 118 115 114',
+    smile: 'M102 113 Q110 121 118 113',
+    focused: 'M105 115 L115 115',
+    openHappy: 'M103 112 Q110 124 117 112 Z',
+    angry: 'M104 117 Q110 112 116 117',
+    shocked: 'M106 114 A4.5 4.5 0 1 0 114 114 A4.5 4.5 0 1 0 106 114',
+    sleepy: 'M106 115 Q110 117 114 115'
   };
 
   function setMouth(key) {
-    const d = MOUTHS[key] || MOUTHS.smirk;
+    const d = MOUTHS[key] || MOUTHS.neutral;
     mouthPath.setAttribute('d', d);
-    if (key === 'hypeGrin' || key === 'singingOpen' || key === 'shocked' || key === 'gulp') {
+    if (key === 'openHappy' || key === 'shocked') {
       mouthPath.setAttribute('fill', '#111111');
     } else {
       mouthPath.setAttribute('fill', 'none');
@@ -403,41 +334,42 @@
     eyesClosed.classList.toggle('hidden', mode !== 'closed');
     eyesAngry.classList.toggle('hidden', mode !== 'angry');
     eyesDizzy.classList.toggle('hidden', mode !== 'dizzy');
-    eyesHype.classList.toggle('hidden', mode !== 'hype');
   }
 
   function hideAllProps() {
-    propSpotlight.classList.add('hidden');
-    stageAura.classList.add('hidden');
+    propClapperboard.classList.add('hidden');
     propLaptop.classList.add('hidden');
-    propNotebook.classList.add('hidden');
-    propMiniMic.classList.add('hidden');
+    propTablet.classList.add('hidden');
+    propCamera.classList.add('hidden');
+    propMagnifier.classList.add('hidden');
     propWaterBottle.classList.add('hidden');
+    angerMark.classList.add('hidden');
   }
 
-  function showSpeech(text, durationMs = 3600, accent = '') {
+  function showIdleProp() {
+    propClapperboard.classList.toggle('hidden', state.idleProp !== 'clapperboard');
+    propCamera.classList.toggle('hidden', state.idleProp !== 'camera');
+    propMagnifier.classList.toggle('hidden', state.idleProp !== 'magnifier');
+    propTablet.classList.toggle('hidden', state.idleProp !== 'tablet');
+  }
+
+  function showSpeech(text, durationMs = 3800, accent = '') {
     clearTimeout(state.speechTimer);
     speechText.textContent = text;
     speechBubble.className = 'speech-bubble';
     if (accent) speechBubble.classList.add(accent);
-    // Position speech bubble cleanly if near top of screen
     if (state.y < 130) {
       speechBubble.style.bottom = 'auto';
-      speechBubble.style.top = '122px';
+      speechBubble.style.top = '124px';
     } else {
       speechBubble.style.top = 'auto';
-      speechBubble.style.bottom = '118px';
+      speechBubble.style.bottom = '120px';
     }
     if (durationMs > 0) {
       state.speechTimer = setTimeout(() => {
         speechBubble.classList.add('hidden');
       }, durationMs);
     }
-  }
-
-  function hideSpeech() {
-    clearTimeout(state.speechTimer);
-    speechBubble.classList.add('hidden');
   }
 
   // ---------------------------------------------------------------------------
@@ -462,33 +394,28 @@
       vRot: opts.vRot ?? (Math.random() - 0.5) * 180
     };
 
-    if (type === 'note') {
-      const notes = ['♪', '♫', '♬'];
+    if (type === 'heart') {
+      el.textContent = '♥';
+      el.style.color = '#E61E2A';
+      el.style.fontSize = '15px';
+    } else if (type === 'note') {
+      const notes = ['♪', '♫'];
       el.textContent = notes[Math.floor(Math.random() * notes.length)];
-      el.style.color = Math.random() > 0.4 ? '#FFB703' : '#EF233C';
-      el.style.fontSize = `${13 + Math.random() * 5}px`;
+      el.style.color = Math.random() > 0.4 ? '#E61E2A' : '#141414';
+      el.style.fontSize = `${13 + Math.random() * 4}px`;
     } else if (type === 'spark') {
       el.classList.add('particle-spark');
-      el.style.background = Math.random() > 0.35 ? '#FFB703' : '#EF233C';
-      p.gravity = 160;
-      p.vy = -85 - Math.random() * 75;
-      p.vx = (Math.random() - 0.5) * 135;
-    } else if (type === 'doodle') {
-      const doodles = ['✦', '★', '///', 'BARS'];
-      el.textContent = doodles[Math.floor(Math.random() * doodles.length)];
-      el.style.color = '#18181B';
-      el.style.fontSize = '10px';
+      el.style.background = Math.random() > 0.4 ? '#E61E2A' : '#FFFFFF';
+      p.gravity = 150;
+      p.vy = -85 - Math.random() * 70;
+      p.vx = (Math.random() - 0.5) * 130;
     } else if (type === 'droplet') {
       el.classList.add('particle-droplet');
       p.gravity = 140;
-    } else if (type === 'steam') {
-      el.classList.add('particle-steam');
-      p.gravity = -14;
-      p.vy = -34;
     } else if (type === 'zzz') {
       el.textContent = 'Z';
-      el.style.color = '#E4E4E7';
-      el.style.fontSize = `${11 + Math.random() * 5}px`;
+      el.style.color = '#141414';
+      el.style.fontSize = `${11 + Math.random() * 4}px`;
       p.gravity = -8;
       p.vx = 14 + Math.random() * 14;
       p.vy = -26;
@@ -525,8 +452,8 @@
   // ---------------------------------------------------------------------------
   function clampPosition(x, y) {
     const pad = 8;
-    const w = 108;
-    const h = 122;
+    const w = 110;
+    const h = 124;
     const maxX = Math.max(pad, state.screenWidth - w - pad);
     const maxY = Math.max(pad, state.screenHeight - h - pad - 24);
     return {
@@ -540,8 +467,8 @@
   }
 
   function resetPosition() {
-    state.x = state.screenWidth - 134;
-    state.y = state.screenHeight - 154;
+    state.x = state.screenWidth - 136;
+    state.y = state.screenHeight - 156;
     applyContainerTransform();
     saveState();
   }
@@ -578,7 +505,7 @@
   }
 
   // ---------------------------------------------------------------------------
-  // 9. Finite State Machine (10 Studio Mic States)
+  // 9. Finite State Machine
   // ---------------------------------------------------------------------------
   function enterMode(newMode, opts = {}) {
     clearTimeout(state.modeTimer);
@@ -586,15 +513,13 @@
 
     state.mode = newMode;
     hideAllProps();
-    state.headphoneGlowLevel = 0;
 
-    // Default spring targets
     springs.scaleX.target = 1;
     springs.scaleY.target = 1;
     springs.translateY.target = 0;
     springs.rotation.target = 0;
-    springs.headphoneY.target = -16;
-    springs.headphoneTilt.target = -10;
+    springs.headTilt.target = 0;
+    springs.headY.target = 0;
     springs.leftArmRot.target = 0;
     springs.rightArmRot.target = 0;
     springs.leftFootRot.target = 0;
@@ -603,97 +528,76 @@
     switch (newMode) {
       case 'idle': {
         setEyes(state.isBlinking ? 'closed' : 'open');
-        setMouth('smirk');
-        if (state.task && !state.task.paused) {
-          // Keep subtle locked-in look when a task timer is running
-          springs.headphoneY.target = 0;
-          springs.headphoneTilt.target = 0;
-        }
+        setMouth('neutral');
+        showIdleProp();
         break;
       }
 
-      case 'head_pat': {
+      case 'editing': {
+        // Active working mode: pulls out black laptop with red play triangle, leans forward focused
+        setEyes(state.isBlinking ? 'closed' : 'open');
+        setMouth('focused');
+        propLaptop.classList.remove('hidden');
+        springs.headTilt.target = 4;
+        springs.headY.target = 2;
+        springs.leftArmRot.target = 22;
+        springs.rightArmRot.target = -22;
+        break;
+      }
+
+      case 'pet': {
         setEyes('happy');
-        setMouth('hypeGrin');
-        springs.headphoneY.target = -12;
-        springs.headphoneTilt.target = -6;
-        state.headphoneGlowLevel = 1;
-        sound.hype();
-        showSpeech(pickLine('hype_up', { userName: state.userName }), 2600, 'accent-amber');
-        spawnParticle('note', { x: 48, y: 36 });
-        spawnParticle('note', { x: 118, y: 32 });
+        setMouth('smile');
+        showIdleProp();
+        springs.headTilt.target = -6;
+        sound.pet();
+        spawnParticle('heart', { x: 48, y: 34 });
+        spawnParticle('heart', { x: 112, y: 28 });
+        showSpeech(pickLine('pet', { userName: state.userName }), 2400, 'accent-red');
         if (state.tutorialActive && state.tutorialStep === 0) {
           advanceTutorial();
         }
         state.modeTimer = setTimeout(() => {
-          if (state.mode === 'head_pat') enterMode('idle');
+          if (state.mode === 'pet') reconcileActivityMode();
         }, 1800);
-        break;
-      }
-
-      case 'irritated': {
-        setEyes('angry');
-        setMouth('grit');
-        springs.rotation.impulse(-220);
-        springs.scaleX.impulse(1.8);
-        springs.scaleY.impulse(-1.8);
-        sound.irritated();
-        spawnParticle('steam', { x: 26, y: 52, vx: -36 });
-        spawnParticle('steam', { x: 132, y: 52, vx: 36 });
-        showSpeech(pickLine('irritated', { userName: state.userName }), 3000, 'accent-red');
-        state.modeTimer = setTimeout(() => {
-          if (state.mode === 'irritated') enterMode('idle');
-        }, 2800);
         break;
       }
 
       case 'poke': {
         setEyes('angry');
-        setMouth('shocked');
-        state.recFlashUntil = Date.now() + 900;
-        springs.scaleX.impulse(3.2);
-        springs.scaleY.impulse(-3.0);
-        springs.translateY.impulse(-130);
-        springs.rotation.impulse(Math.random() > 0.5 ? 260 : -260);
+        setMouth('angry');
+        angerMark.classList.remove('hidden');
+        springs.scaleX.impulse(3.0);
+        springs.scaleY.impulse(-2.8);
+        springs.translateY.impulse(-120);
+        springs.rotation.impulse(Math.random() > 0.5 ? 250 : -250);
         sound.poke();
-        showSpeech(pickLine('poke', { userName: state.userName }), 2400, 'accent-red');
+        showSpeech(pickLine('poke', { userName: state.userName }), 2200, 'accent-red');
         state.modeTimer = setTimeout(() => {
-          if (state.mode === 'poke') enterMode('idle');
-        }, 1100);
+          if (state.mode === 'poke') reconcileActivityMode();
+        }, 1200);
         break;
       }
 
-      case 'stage_mode': {
-        const durationMs = opts.durationMs || 6000;
-        setEyes('hype');
-        setMouth('singingOpen');
-        propSpotlight.classList.remove('hidden');
-        stageAura.classList.remove('hidden');
-        propMiniMic.classList.remove('hidden');
-        springs.headphoneY.target = 0;
-        springs.headphoneTilt.target = 0;
-        springs.leftArmRot.target = -125; // Throw one arm up!
-        springs.rightArmRot.target = -18;
-        state.headphoneGlowLevel = 1;
-        springs.translateY.impulse(-180);
-        springs.scaleY.impulse(2.2);
-        sound.stageMode();
-
-        for (let i = 0; i < 8; i++) {
-          spawnParticle('spark', { x: 82 + (Math.random() - 0.5) * 40, y: 42 });
-          if (i % 2 === 0) spawnParticle('note', { x: 40 + i * 16, y: 28 });
+      case 'dance': {
+        const durationMs = opts.durationMs || 4500;
+        setEyes('happy');
+        setMouth('openHappy');
+        propClapperboard.classList.remove('hidden');
+        springs.translateY.impulse(-150);
+        sound.dance();
+        for (let i = 0; i < 6; i++) {
+          spawnParticle('note', { x: 42 + i * 16, y: 28 });
+          if (i % 2 === 0) spawnParticle('spark', { x: 84 + (Math.random() - 0.5) * 40, y: 40 });
         }
-
         if (!opts.silent) {
-          showSpeech(pickLine('stage_mode', { userName: state.userName }), Math.min(durationMs, 4200), 'accent-amber');
+          showSpeech(pickLine('dance', { userName: state.userName }), 3200, 'accent-red');
         }
-
         if (state.tutorialActive && state.tutorialStep === 1) {
           advanceTutorial();
         }
-
         state.modeTimer = setTimeout(() => {
-          if (state.mode === 'stage_mode') enterMode('idle');
+          if (state.mode === 'dance') reconcileActivityMode();
         }, durationMs);
         break;
       }
@@ -711,119 +615,75 @@
         setMouth('shocked');
         springs.scaleX.impulse(2.4);
         springs.scaleY.impulse(-2.2);
-        showSpeech(pickLine('dizzy', { userName: state.userName }), 2200, 'accent-amber');
+        showSpeech(pickLine('dizzy', { userName: state.userName }), 2200);
         state.modeTimer = setTimeout(() => {
-          if (state.mode === 'dizzy') enterMode('idle');
+          if (state.mode === 'dizzy') reconcileActivityMode();
         }, 2000);
         break;
       }
 
-      case 'working': {
-        setEyes('open');
-        setMouth('grit');
-        springs.headphoneY.target = 0;
-        springs.headphoneTilt.target = 0;
-        springs.leftArmRot.target = 22;
-        springs.rightArmRot.target = -22;
-
-        if (state.workingProp === 'notebook') {
-          propNotebook.classList.remove('hidden');
-        } else {
-          propLaptop.classList.remove('hidden');
-        }
-
-        if (opts.announce) {
-          const lineKey = state.workingProp === 'notebook' ? 'working_notebook' : 'working_laptop';
-          showSpeech(pickLine(lineKey, { userName: state.userName }), 2600);
-        }
-        break;
-      }
-
-      case 'gang_shoutout': {
-        setEyes('happy');
-        setMouth('hypeGrin');
-        springs.translateY.impulse(-90);
-        sound.hype();
-        showSpeech(pickLine('gang_shoutout', { userName: state.userName }), 4200, 'accent-amber');
-        state.modeTimer = setTimeout(() => {
-          if (state.mode === 'gang_shoutout') enterMode('idle');
-        }, 4200);
-        break;
-      }
-
       case 'water_break': {
+        // 60-Minute Water Break (overrides sleepy or editing)
         setEyes('happy');
-        setMouth('gulp');
+        setMouth('smile');
         propWaterBottle.classList.remove('hidden');
-        springs.rotation.target = -14;
+        springs.rotation.target = -12;
         springs.rightArmRot.target = -55;
-        springs.translateY.impulse(-120);
+        springs.translateY.impulse(-130);
         sound.water();
-        for (let i = 0; i < 4; i++) {
+        for (let i = 0; i < 5; i++) {
           setTimeout(() => {
-            spawnParticle('droplet', { x: 108 + (Math.random() - 0.5) * 24, y: 46 });
-          }, i * 180);
+            spawnParticle('droplet', { x: 108 + (Math.random() - 0.5) * 24, y: 44 });
+          }, i * 160);
         }
-        showSpeech(pickLine('water_break', { userName: state.userName }), 5000);
+        showSpeech('60 mins up! Drink water, bro. Save those vocals. 💧', 5500);
         state.modeTimer = setTimeout(() => {
-          if (state.mode === 'water_break') enterMode('idle');
-        }, 4600);
+          if (state.mode === 'water_break') reconcileActivityMode();
+        }, 5200);
         break;
       }
 
       case 'stretch_break': {
+        // 90-Minute Stretch Break (overrides sleepy or editing)
         setEyes('happy');
-        setMouth('hypeGrin');
-        springs.leftArmRot.target = -132;
-        springs.rightArmRot.target = 132;
+        setMouth('openHappy');
+        springs.leftArmRot.target = -135;
+        springs.rightArmRot.target = 135;
         springs.scaleX.target = 0.92;
         springs.scaleY.target = 1.1;
+        springs.translateY.impulse(-110);
         sound.stretch();
-        showSpeech(pickLine('stretch_break', { userName: state.userName }), 5200, 'accent-amber');
+        for (let i = 0; i < 7; i++) {
+          spawnParticle('spark', { x: 84 + (Math.random() - 0.5) * 50, y: 36 });
+        }
+        showSpeech('90 mins down! Stand up and stretch. Time for a creative break. ❤️', 5800, 'accent-red');
         state.modeTimer = setTimeout(() => {
-          if (state.mode === 'stretch_break') enterMode('idle');
-        }, 4800);
+          if (state.mode === 'stretch_break') reconcileActivityMode();
+        }, 5400);
         break;
       }
 
       case 'sleepy': {
         setEyes('closed');
         setMouth('sleepy');
-        springs.headphoneY.target = 6;
-        springs.headphoneTilt.target = 14;
-        springs.translateY.target = 4;
-        showSpeech(pickLine('sleepy', { userName: state.userName }), 3200);
+        springs.headTilt.target = 14;
+        springs.headY.target = 10;
+        springs.translateY.target = 5;
         break;
       }
     }
   }
 
-  function noteActivity(wakeSpeech = false) {
-    const wasSleepy = state.mode === 'sleepy';
-    state.lastActivityAt = Date.now();
-    if (wasSleepy) {
+  /**
+   * Reconciles the mascot's base state with the latest systemIdleSeconds from powerMonitor.
+   */
+  function reconcileActivityMode() {
+    if (state.systemIdleSeconds < ACTIVE_IDLE_SECONDS) {
+      enterMode('editing');
+    } else if (state.systemIdleSeconds >= SLEEP_IDLE_SECONDS) {
+      enterMode('sleepy');
+    } else {
       enterMode('idle');
-      if (wakeSpeech) {
-        showSpeech(pickLine('wake', { userName: state.userName }), 2400);
-      }
-    }
-  }
-
-  function handleTypingSignal() {
-    noteActivity(false);
-    const now = Date.now();
-    state.lastTypingAt = now;
-
-    // Alternate between laptop (Create Media) and lyric notebook every ~18s of active typing
-    if (now - state.workPropSwitchAt > 18000) {
-      state.workingProp = state.workingProp === 'laptop' ? 'notebook' : 'laptop';
-      state.workPropSwitchAt = now;
-    }
-
-    if (['idle', 'sleepy', 'working'].includes(state.mode)) {
-      if (state.mode !== 'working') {
-        enterMode('working', { announce: Math.random() < 0.35 });
-      }
     }
   }
 
@@ -832,24 +692,24 @@
   // ---------------------------------------------------------------------------
   const TUTORIAL_STEPS = [
     {
-      title: 'Hype Me Up',
-      body: 'Slowly hover/rub over my head to hype me up. (Just don’t overdo it while I’m mixing...)'
+      title: 'Pet Me',
+      body: 'Slowly hover/rub over my head to pet me and drop some love!'
     },
     {
-      title: 'Poke & Stage Mode',
-      body: 'Click me to poke, or double-click to trigger LIVE ON STAGE mode with the spotlight!'
+      title: 'Poke & Dance',
+      body: 'Click me to poke (watch the anger mark!), or double-click to make me dance.'
     },
     {
-      title: 'Drag & Studio Mirror',
-      body: 'Drag me anywhere on your screen! When you start typing, I’ll lock in with my laptop or lyric notebook.'
+      title: 'Drag & Auto-Work',
+      body: 'Drag me anywhere on your screen! Whenever you’re active on your computer, I’ll pull out my black laptop and edit with you.'
     },
     {
-      title: 'Session Timer & Breaks',
-      body: 'Start a stopwatch or countdown from my tray icon or hover button. I’ll also remind you to hydrate every 90m and stretch every 2h.'
+      title: 'Task Timer & Breaks',
+      body: 'Start a stopwatch or countdown from my tray icon or hover button. I’ll also remind you to drink water every 60m and stretch every 90m.'
     },
     {
-      title: 'Mic Hot, {userName}!',
-      body: 'You’re locked in, {userName}! Right-click my System Tray icon anytime for Stage Mode, chimes, or to change your name.'
+      title: 'All Set, {userName}!',
+      body: 'You’re ready, {userName}! Right-click my System Tray icon anytime to test breaks, mute chimes, change your name, or replay this tutorial.'
     }
   ];
 
@@ -892,8 +752,8 @@
     state.hasCompletedTutorial = true;
     tutorialCard.classList.add('hidden');
     saveState();
-    enterMode('stage_mode', { durationMs: 3200, silent: true });
-    showSpeech(`Mic hot, ${state.userName || 'bro'}! Let’s make a classic. 🎤`, 3200, 'accent-amber');
+    enterMode('dance', { durationMs: 2800, silent: true, force: true });
+    showSpeech(`Action, ${state.userName || 'bro'}! Let’s create something iconic. 🎬`, 3200, 'accent-red');
   }
 
   onboardingForm.addEventListener('submit', (e) => {
@@ -904,11 +764,11 @@
     state.userName = cleaned;
     saveState();
     onboardingCard.classList.add('hidden');
-    sound.hype();
+    sound.pet();
     if (firstTime || !state.hasCompletedTutorial) {
       startTutorial();
     } else {
-      showSpeech(`Locked in, ${state.userName}!`, 2600, 'accent-amber');
+      showSpeech(`Locked in, ${state.userName}!`, 2600, 'accent-red');
     }
   });
 
@@ -967,7 +827,7 @@
 
   function startTask(name, mode, mins) {
     state.task = {
-      name: name.trim() || 'Studio Session',
+      name: name.trim() || 'Edit Session',
       mode,
       durationSec: mode === 'countdown' ? Math.max(1, mins) * 60 : 0,
       elapsedSec: 0,
@@ -975,9 +835,9 @@
     };
     saveState();
     renderTaskPill();
-    sound.hype();
-    enterMode('working', { force: true });
-    showSpeech(pickLine('task_start', { userName: state.userName, taskName: state.task.name }), 3200, 'accent-amber');
+    sound.pet();
+    enterMode('editing', { force: true });
+    showSpeech(pickLine('task_start', { userName: state.userName, taskName: state.task.name }), 3200, 'accent-red');
   }
 
   function completeTask(fromCountdown = false) {
@@ -989,12 +849,11 @@
     renderTaskPill();
 
     sound.celebrate();
-    // Mini Stage Mode spotlight celebration!
-    enterMode('stage_mode', { durationMs: 4200, silent: true, force: true });
+    enterMode('dance', { durationMs: 3600, silent: true, force: true });
     const line = fromCountdown
       ? pickLine('task_complete', { userName: state.userName, taskName })
       : `Wrapped "${taskName}", ${state.userName || 'bro'}! ✨`;
-    showSpeech(line, 4400, 'accent-amber');
+    showSpeech(line, 4200, 'accent-red');
   }
 
   timerTriggerBtn.addEventListener('click', (e) => {
@@ -1016,7 +875,7 @@
 
   taskForm.addEventListener('submit', (e) => {
     e.preventDefault();
-    const name = taskNameInput.value.trim() || 'Studio Session';
+    const name = taskNameInput.value.trim() || 'Edit Session';
     const mins = parseInt(taskMinsInput.value, 10) || 25;
     closeTaskModal();
     startTask(name, selectedTaskMode, mins);
@@ -1035,36 +894,26 @@
     completeTask(false);
   });
 
-  // Tick active task timer every second
   setInterval(() => {
     if (!state.task || state.task.paused) return;
     state.task.elapsedSec += 1;
     renderTaskPill();
-
     if (state.task.elapsedSec % 10 === 0) saveState();
-
-    // Occasional encouraging nudge every 10 minutes
-    if (state.task.elapsedSec > 0 && state.task.elapsedSec % 600 === 0 && state.mode === 'idle') {
-      showSpeech(
-        pickLine('task_nudge', { userName: state.userName, taskName: state.task.name }),
-        3400,
-        'accent-amber'
-      );
+    if (state.task.elapsedSec > 0 && state.task.elapsedSec % 600 === 0 && ['idle', 'editing'].includes(state.mode)) {
+      showSpeech(pickLine('task_nudge', { userName: state.userName, taskName: state.task.name }), 3200);
     }
-
     if (state.task.mode === 'countdown' && state.task.elapsedSec >= state.task.durationSec) {
       completeTask(true);
     }
   }, 1000);
 
   // ---------------------------------------------------------------------------
-  // 12. Pointer Interactions (Pet/Hype, Poke, Double-Click Stage Mode, Drag)
+  // 12. Pointer Interactions (Click Wake/Poke, Pet Head, Drag, Double-Click Dance)
   // ---------------------------------------------------------------------------
   let clickTimeout = null;
 
   mascotSvg.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
-    noteActivity(true);
     state.isDragging = true;
     state.dragMoved = false;
     state.dragStartMouseX = e.clientX;
@@ -1089,7 +938,6 @@
         state.x = clamped.x;
         state.y = clamped.y;
         applyContainerTransform();
-
         springs.rotation.target = Math.max(-18, Math.min(18, dx * 0.9));
         const now = performance.now();
         state.dragSamples.push({ x: e.clientX, y: e.clientY, t: now });
@@ -1098,30 +946,18 @@
       return;
     }
 
-    // Head-pat / Hype-up detection on upper capsule area
+    // Pet head detection on upper head area
     const rect = mascotSvg.getBoundingClientRect();
     const relY = (e.clientY - rect.top) / rect.height;
-    if (relY < 0.48 && ['idle', 'head_pat', 'working'].includes(state.mode)) {
+    if (relY < 0.48 && ['idle', 'editing', 'pet'].includes(state.mode)) {
       const pos = { x: e.clientX, y: e.clientY };
       if (state.lastPatPos) {
         const move = Math.hypot(pos.x - state.lastPatPos.x, pos.y - state.lastPatPos.y);
         state.patScore += move;
         if (state.patScore > 65) {
           state.patScore = 0;
-          const now = Date.now();
-          if (now > state.patBurstResetAt) {
-            state.patBurstCount = 0;
-          }
-          state.patBurstCount += 1;
-          state.patBurstResetAt = now + 4500;
-
-          if (state.patBurstCount >= 4) {
-            state.patBurstCount = 0;
-            enterMode('irritated', { force: true });
-          } else {
-            springs.headBob.impulse(140);
-            enterMode('head_pat', { force: true });
-          }
+          springs.scaleY.impulse(1.2);
+          enterMode('pet', { force: true });
         }
       }
       state.lastPatPos = pos;
@@ -1138,11 +974,10 @@
     try {
       mascotSvg.releasePointerCapture(e.pointerId);
     } catch {
-      // Ignore if pointer capture already released
+      // Ignore
     }
 
     if (state.dragMoved) {
-      // Calculate release velocity for dizzy check
       let speed = 0;
       if (state.dragSamples.length >= 2) {
         const first = state.dragSamples[0];
@@ -1151,8 +986,6 @@
         speed = Math.hypot(last.x - first.x, last.y - first.y) / dtSec;
       }
       saveState();
-
-      // Crisp squash-and-stretch landing bounce
       springs.scaleX.impulse(2.6);
       springs.scaleY.impulse(-2.5);
       springs.translateY.impulse(110);
@@ -1160,20 +993,28 @@
       if (speed > 1350) {
         enterMode('dizzy', { force: true });
       } else {
-        enterMode('idle', { force: true });
+        reconcileActivityMode();
       }
       return;
     }
 
-    // Distinguish single click (poke) vs double click (stage_mode)
+    // Single click vs Double click
     if (clickTimeout) {
       clearTimeout(clickTimeout);
       clickTimeout = null;
-      enterMode('stage_mode', { force: true });
+      enterMode('dance', { force: true });
     } else {
       clickTimeout = setTimeout(() => {
         clickTimeout = null;
-        enterMode('poke', { force: true });
+        if (state.mode === 'sleepy') {
+          state.systemIdleSeconds = 0;
+          springs.translateY.impulse(-120);
+          sound.pet();
+          enterMode('idle', { force: true });
+          showSpeech(pickLine('wake', { userName: state.userName }), 2600, 'accent-red');
+        } else {
+          enterMode('poke', { force: true });
+        }
       }, 230);
     }
   });
@@ -1184,13 +1025,8 @@
     updateMousePassthrough(e.clientX, e.clientY);
   });
 
-  window.addEventListener('keydown', () => {
-    if (isInteractiveUIActive()) return;
-    handleTypingSignal();
-  });
-
   // ---------------------------------------------------------------------------
-  // 13. IPC Bridges (Cursor, Typing, Tray Actions)
+  // 13. IPC Bridges (Global Activity Tick, Unstoppable Reminders, Tray)
   // ---------------------------------------------------------------------------
   window.studioAPI?.onCursorPosition((pos) => {
     if (!pos) return;
@@ -1198,24 +1034,54 @@
     state.cursorY = pos.y;
   });
 
+  // Primary global activity driver from main.js powerMonitor.getSystemIdleTime()
+  window.studioAPI?.onActivityTick(({ idleSeconds }) => {
+    state.systemIdleSeconds = idleSeconds;
+
+    // Do not interrupt active temporary animations (pet, poke, dance, water, stretch, dragging, dizzy)
+    const temporaryModes = ['pet', 'poke', 'dance', 'dragging', 'dizzy', 'water_break', 'stretch_break'];
+    if (temporaryModes.includes(state.mode)) return;
+
+    if (idleSeconds < ACTIVE_IDLE_SECONDS) {
+      // NEVER go sleepy while user is active; switch into editing mode with black laptop
+      if (state.mode !== 'editing') {
+        enterMode('editing', { force: true });
+      }
+    } else if (idleSeconds >= SLEEP_IDLE_SECONDS) {
+      if (state.mode !== 'sleepy') {
+        enterMode('sleepy', { force: true });
+      }
+    } else {
+      // 6s <= idleSeconds < 300s: tuck laptop away and return to idle
+      if (state.mode !== 'idle') {
+        enterMode('idle', { force: true });
+      }
+    }
+  });
+
+  // Optional uiohook-napi boost for immediate keystroke bounce while editing
   window.studioAPI?.onTypingActivity(() => {
-    handleTypingSignal();
+    state.systemIdleSeconds = 0;
+    if (state.mode === 'editing') {
+      springs.translateY.impulse(-18);
+    } else if (['idle', 'sleepy'].includes(state.mode)) {
+      enterMode('editing', { force: true });
+    }
+  });
+
+  // Unstoppable 60m Water & 90m Stretch reminders from main.js (overrides sleepy or editing)
+  window.studioAPI?.onTriggerReminder(({ type }) => {
+    if (type === 'water') {
+      enterMode('water_break', { force: true });
+    } else if (type === 'stretch') {
+      enterMode('stretch_break', { force: true });
+    }
   });
 
   window.studioAPI?.onTrayAction((action, payload) => {
-    noteActivity(false);
     switch (action) {
-      case 'stage_mode':
-        enterMode('stage_mode', { force: true });
-        break;
       case 'start_task':
         openTaskModal();
-        break;
-      case 'water_break':
-        enterMode('water_break', { force: true });
-        break;
-      case 'stretch_break':
-        enterMode('stretch_break', { force: true });
         break;
       case 'toggle_reminders':
         state.remindersEnabled = Boolean(payload);
@@ -1234,7 +1100,7 @@
         break;
       case 'reset_position':
         resetPosition();
-        showSpeech('Back on the studio desk!', 2200);
+        showSpeech('Back in frame!', 2200);
         break;
       case 'screen_resized':
         if (payload?.width && payload?.height) {
@@ -1251,51 +1117,7 @@
   });
 
   // ---------------------------------------------------------------------------
-  // 14. Autonomous Timers (Hydration 90m, Stretch 2h, Gang Shoutout, Idle/Sleep)
-  // ---------------------------------------------------------------------------
-  setInterval(() => {
-    if (!state.remindersEnabled || isInteractiveUIActive() || state.mode === 'dragging') return;
-    if (state.mode === 'idle' || state.mode === 'working') {
-      enterMode('water_break', { force: true });
-    }
-  }, WATER_INTERVAL_MS);
-
-  setInterval(() => {
-    if (!state.remindersEnabled || isInteractiveUIActive() || state.mode === 'dragging') return;
-    if (state.mode === 'idle' || state.mode === 'working') {
-      enterMode('stretch_break', { force: true });
-    }
-  }, STRETCH_INTERVAL_MS);
-
-  setInterval(() => {
-    if (isInteractiveUIActive() || state.mode !== 'idle') return;
-    enterMode('gang_shoutout', { force: true });
-  }, GANG_INTERVAL_MS);
-
-  setInterval(() => {
-    const now = Date.now();
-    // Auto-tuck working prop after 4 seconds of typing silence (unless task timer is running)
-    if (state.mode === 'working' && now - state.lastTypingAt > WORKING_IDLE_MS) {
-      if (!state.task || state.task.paused) {
-        enterMode('idle');
-      } else {
-        // Keep headphones on & settle back to idle groove while timer ticks
-        enterMode('idle');
-      }
-    }
-
-    // Sleepy after 5 mins of inactivity (if no active task timer)
-    if (
-      state.mode === 'idle' &&
-      (!state.task || state.task.paused) &&
-      now - state.lastActivityAt > SLEEPY_IDLE_MS
-    ) {
-      enterMode('sleepy');
-    }
-  }, 1000);
-
-  // ---------------------------------------------------------------------------
-  // 15. 60fps Animation Loop
+  // 14. 60fps Animation Loop
   // ---------------------------------------------------------------------------
   let lastFrame = performance.now();
 
@@ -1305,14 +1127,23 @@
     const t = now / 1000;
     const nowMs = Date.now();
 
+    // Cycle idle creative prop occasionally (clapperboard, camera, magnifier, tablet)
+    if (state.mode === 'idle' && nowMs >= state.nextIdlePropAt) {
+      const props = ['clapperboard', 'camera', 'magnifier', 'tablet'];
+      const next = props[(props.indexOf(state.idleProp) + 1) % props.length];
+      state.idleProp = next;
+      showIdleProp();
+      state.nextIdlePropAt = nowMs + 28000;
+    }
+
     // Natural blinking every 2.5 - 5 seconds when awake
-    if (['idle', 'working', 'gang_shoutout'].includes(state.mode)) {
+    if (['idle', 'editing'].includes(state.mode)) {
       if (!state.isBlinking && nowMs >= state.nextBlinkAt) {
         state.isBlinking = true;
         setEyes('closed');
         setTimeout(() => {
           state.isBlinking = false;
-          if (['idle', 'working', 'gang_shoutout'].includes(state.mode)) {
+          if (['idle', 'editing'].includes(state.mode)) {
             setEyes('open');
           }
         }, 125);
@@ -1320,75 +1151,62 @@
       }
     }
 
-    // Procedural studio rhythms by state
     let breathY = 0;
     let breathScaleX = 1;
     let breathScaleY = 1;
-    let nodRot = 0;
+    let swayRot = 0;
+    let headBobTilt = 0;
 
     if (state.mode === 'idle') {
-      // Gentle hip-hop head-nod breathing
-      const beat = Math.sin(t * 4.2);
-      breathY = Math.abs(beat) * -2.2;
-      breathScaleY = 1 + beat * 0.018;
-      breathScaleX = 1 - beat * 0.014;
-      nodRot = Math.sin(t * 2.1) * 1.6;
-      springs.leftFootRot.target = Math.sin(t * 4.2) * 5;
-      springs.rightFootRot.target = -Math.sin(t * 4.2) * 4;
-    } else if (state.mode === 'head_pat') {
-      // Faster hype head-nod
-      const beat = Math.sin(t * 11);
-      breathY = Math.abs(beat) * -4;
-      nodRot = Math.sin(t * 5.5) * 4.5;
-    } else if (state.mode === 'stage_mode') {
-      // Hard stage bounce + musical notes
-      const beat = Math.sin(t * 12.5);
-      breathY = Math.abs(beat) * -10;
-      breathScaleY = 1 + beat * 0.055;
-      breathScaleX = 1 - beat * 0.045;
-      nodRot = Math.sin(t * 6.25) * 7.5;
-      springs.leftFootRot.target = Math.sin(t * 12.5) * 12;
-      springs.rightFootRot.target = -Math.sin(t * 12.5) * 12;
-
+      const beat = Math.sin(t * 3.4);
+      breathY = Math.abs(beat) * -1.8;
+      breathScaleY = 1 + beat * 0.015;
+      breathScaleX = 1 - beat * 0.012;
+      headBobTilt = Math.sin(t * 1.7) * 2.2;
+    } else if (state.mode === 'editing') {
+      // Focused subtle head-nod + tiny keystroke bounce
+      const nod = Math.sin(t * 5.2);
+      breathY = Math.abs(nod) * -2.0;
+      headBobTilt = 3 + nod * 2.5;
+      springs.leftArmRot.target = 20 + Math.sin(t * 14) * 6;
+      springs.rightArmRot.target = -20 - Math.sin(t * 14) * 6;
+    } else if (state.mode === 'dance') {
+      const beat = Math.sin(t * 11.5);
+      breathY = Math.abs(beat) * -9;
+      breathScaleY = 1 + beat * 0.05;
+      breathScaleX = 1 - beat * 0.04;
+      swayRot = Math.sin(t * 5.75) * 7.5;
+      springs.leftArmRot.target = -55 + Math.sin(t * 11.5) * 40;
+      springs.rightArmRot.target = 55 - Math.sin(t * 11.5) * 40;
+      springs.leftFootRot.target = Math.sin(t * 11.5) * 12;
+      springs.rightFootRot.target = -Math.sin(t * 11.5) * 12;
       if (now > state.particleCooldown) {
-        state.particleCooldown = now + 240;
+        state.particleCooldown = now + 260;
         spawnParticle('note', { x: 40 + Math.random() * 90, y: 26 });
       }
-    } else if (state.mode === 'working') {
-      // Focused typing / scribbling groove
-      const tap = Math.sin(t * 14);
-      springs.leftArmRot.target = 20 + tap * 7;
-      springs.rightArmRot.target = -20 - tap * 7;
-      breathY = Math.sin(t * 4.5) * 1.4;
-      if (state.workingProp === 'notebook' && now > state.particleCooldown) {
-        state.particleCooldown = now + 750;
-        spawnParticle('doodle', { x: 112, y: 92, vy: -26, gravity: 0 });
-      }
     } else if (state.mode === 'dragging') {
-      // Dangling sneakers while dragged
       const dangle = Math.sin(t * 10) * 18;
       springs.leftFootRot.target = dangle;
       springs.rightFootRot.target = -dangle;
       springs.leftArmRot.target = -28 + Math.sin(t * 8) * 10;
       springs.rightArmRot.target = 28 - Math.sin(t * 8) * 10;
     } else if (state.mode === 'stretch_break') {
-      nodRot = Math.sin(t * 2.5) * 8;
+      swayRot = Math.sin(t * 2.6) * 8;
     } else if (state.mode === 'sleepy') {
-      breathY = Math.sin(t * 1.4) * 2.5;
-      breathScaleY = 1 + Math.sin(t * 1.4) * 0.02;
+      breathY = Math.sin(t * 1.4) * 2.2;
+      breathScaleY = 1 + Math.sin(t * 1.4) * 0.018;
       if (now > state.particleCooldown) {
         state.particleCooldown = now + 1350;
-        spawnParticle('zzz', { x: 118, y: 42 });
+        spawnParticle('zzz', { x: 118, y: 40 });
       }
     }
 
-    // Step all springs
     const sx = springs.scaleX.step(dt) * breathScaleX;
     const sy = springs.scaleY.step(dt) * breathScaleY;
     const ty = springs.translateY.step(dt) + breathY;
-    const rot = springs.rotation.step(dt) + nodRot + springs.headBob.step(dt) * 0.04;
-    const hpY = springs.headphoneY.step(dt);
-    const hpTilt = springs.headphoneTilt.step(dt);
+    const rot = springs.rotation.step(dt) + swayRot;
+    const hTilt = springs.headTilt.step(dt) + headBobTilt;
+    const hY = springs.headY.step(dt);
     const lArm = springs.leftArmRot.step(dt);
     const rArm = springs.rightArmRot.step(dt);
     const lFoot = springs.leftFootRot.step(dt);
@@ -1401,7 +1219,7 @@
     const dx = state.cursorX - eyeCenterX;
     const dy = state.cursorY - eyeCenterY;
     const angle = Math.atan2(dy, dx);
-    const dist = Math.min(3.4, Math.hypot(dx, dy) / 55);
+    const dist = Math.min(3.2, Math.hypot(dx, dy) / 55);
     springs.pupilX.target = Math.cos(angle) * dist;
     springs.pupilY.target = Math.sin(angle) * dist;
     const px = springs.pupilX.step(dt);
@@ -1410,49 +1228,31 @@
     pupilLeft.setAttribute('transform', `translate(${px.toFixed(2)}, ${py.toFixed(2)})`);
     pupilRight.setAttribute('transform', `translate(${px.toFixed(2)}, ${py.toFixed(2)})`);
 
-    // Apply rig & limb transforms
-    micRig.setAttribute(
+    creatorRig.setAttribute(
       'transform',
       `translate(110, 212) rotate(${rot.toFixed(2)}) scale(${sx.toFixed(3)}, ${sy.toFixed(3)}) translate(-110, ${(-212 + ty).toFixed(2)})`
     );
 
-    headphonesEl.setAttribute(
+    headGroup.setAttribute(
       'transform',
-      `translate(110, 74) rotate(${hpTilt.toFixed(2)}) translate(-110, ${(-74 + hpY).toFixed(2)})`
+      `translate(110, 126) rotate(${hTilt.toFixed(2)}) translate(-110, ${(-126 + hY).toFixed(2)})`
     );
-    headphoneGlow.setAttribute('opacity', state.headphoneGlowLevel > 0 ? (0.45 + 0.3 * Math.sin(t * 9)).toFixed(2) : '0');
 
-    leftArm.setAttribute('transform', `rotate(${lArm.toFixed(2)} 66 142)`);
-    rightArm.setAttribute('transform', `rotate(${rArm.toFixed(2)} 154 142)`);
-    leftFoot.setAttribute('transform', `rotate(${lFoot.toFixed(2)} 88 198)`);
-    rightFoot.setAttribute('transform', `rotate(${rFoot.toFixed(2)} 132 198)`);
+    leftArm.setAttribute('transform', `rotate(${lArm.toFixed(2)} 73 144)`);
+    rightArm.setAttribute('transform', `rotate(${rArm.toFixed(2)} 147 144)`);
+    leftFoot.setAttribute('transform', `rotate(${lFoot.toFixed(2)} 90 198)`);
+    rightFoot.setAttribute('transform', `rotate(${rFoot.toFixed(2)} 130 198)`);
 
-    // Ground shadow scales with jump height
     const heightFactor = Math.max(0.55, 1 + ty / 80);
-    groundShadow.setAttribute('rx', (46 * heightFactor).toFixed(1));
-    groundShadow.setAttribute('opacity', (0.28 * heightFactor).toFixed(2));
-    propTable.setAttribute('opacity', state.mode === 'dragging' ? '0.2' : '0.9');
-
-    // ON-AIR / REC Red LED pulse
-    if (nowMs < state.recFlashUntil) {
-      const flash = Math.sin(t * 36) > 0 ? 1 : 0.2;
-      recLed.setAttribute('opacity', String(flash));
-      recHalo.setAttribute('opacity', String(flash * 0.85));
-    } else if (state.mode === 'sleepy') {
-      recLed.setAttribute('opacity', '0.25');
-      recHalo.setAttribute('opacity', '0.08');
-    } else {
-      const pulse = 0.65 + 0.35 * Math.sin(t * 3.2);
-      recLed.setAttribute('opacity', pulse.toFixed(2));
-      recHalo.setAttribute('opacity', (pulse * 0.48).toFixed(2));
-    }
+    groundShadow.setAttribute('rx', (44 * heightFactor).toFixed(1));
+    groundShadow.setAttribute('opacity', (0.22 * heightFactor).toFixed(2));
 
     updateParticles(dt);
     requestAnimationFrame(tick);
   }
 
   // ---------------------------------------------------------------------------
-  // 16. Boot Sequence
+  // 15. Boot Sequence
   // ---------------------------------------------------------------------------
   async function init() {
     try {
@@ -1488,7 +1288,7 @@
     } else if (!state.hasCompletedTutorial) {
       startTutorial();
     } else {
-      showSpeech(`Mic hot, ${state.userName}. Ready when you are.`, 3000, 'accent-amber');
+      showSpeech(`Rolling, ${state.userName}. Ready when you are. 🎬`, 3000, 'accent-red');
     }
   }
 

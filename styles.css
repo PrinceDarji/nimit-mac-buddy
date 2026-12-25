@@ -1,10 +1,9 @@
 :root {
-  --charcoal: #18181B;
+  --matte-black: #141414;
   --ink-black: #111111;
-  --brushed-silver: #E4E4E7;
-  --warm-cream: #FFF8E7;
-  --studio-amber: #FFB703;
-  --rec-red: #EF233C;
+  --crisp-white: #FFFFFF;
+  --warm-offwhite: #F5F3EE;
+  --create-red: #E61E2A;
 }
 
 * {
@@ -35,8 +34,8 @@ body {
   position: absolute;
   left: 0;
   top: 0;
-  width: 108px;
-  height: 122px;
+  width: 110px;
+  height: 124px;
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -49,41 +48,29 @@ body {
   cursor: grabbing;
 }
 
-.stage-aura {
-  position: absolute;
-  left: -34px;
-  right: -34px;
-  top: -28px;
-  bottom: -14px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 50% 45%, rgba(255, 183, 3, 0.28) 0%, rgba(24, 24, 27, 0.72) 60%, rgba(24, 24, 27, 0) 76%);
-  pointer-events: none;
-  z-index: 1;
-}
-
 .mascot-svg {
   position: relative;
   z-index: 5;
   overflow: visible;
   pointer-events: auto;
-  filter: drop-shadow(0 8px 14px rgba(17, 17, 17, 0.24));
+  filter: drop-shadow(0 8px 14px rgba(17, 17, 17, 0.22));
 }
 
 .hidden {
   display: none !important;
 }
 
-/* Warm Cream Speech Bubble with Crisp Studio Outline */
+/* Warm Off-White Speech Bubble */
 .speech-bubble {
   position: absolute;
-  bottom: 118px;
+  bottom: 120px;
   left: 50%;
   transform: translateX(-50%) scale(1);
   transform-origin: bottom center;
-  min-width: 104px;
-  max-width: 195px;
+  min-width: 106px;
+  max-width: 205px;
   padding: 7px 11px;
-  background: var(--warm-cream);
+  background: var(--warm-offwhite);
   color: var(--ink-black);
   border: 2.5px solid var(--ink-black);
   border-radius: 12px;
@@ -105,14 +92,13 @@ body {
   pointer-events: none;
 }
 
-.speech-bubble.accent-amber {
-  background: #FFF3CC;
-  border-color: var(--ink-black);
+.speech-bubble.accent-red {
+  background: #FFE8EA;
 }
 
-.speech-bubble.accent-red {
-  background: #FFE5E8;
-  border-color: var(--ink-black);
+.speech-bubble.accent-dark {
+  background: var(--matte-black);
+  color: var(--crisp-white);
 }
 
 .speech-tail {
@@ -141,7 +127,7 @@ body {
   font-weight: 800;
   pointer-events: none;
   will-change: transform, opacity;
-  text-shadow: 0 1px 0 rgba(17, 17, 17, 0.35);
+  text-shadow: 0 1px 0 rgba(17, 17, 17, 0.25);
 }
 
 .particle-droplet {
@@ -149,14 +135,6 @@ body {
   height: 13px;
   border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
   background: #38BDF8;
-  border: 2px solid var(--ink-black);
-}
-
-.particle-steam {
-  width: 15px;
-  height: 15px;
-  border-radius: 50%;
-  background: var(--warm-cream);
   border: 2px solid var(--ink-black);
 }
 
@@ -170,11 +148,11 @@ body {
 /* UI Cards (Onboarding, Walkthrough, Task Modal) */
 .ui-card {
   position: absolute;
-  bottom: 124px;
+  bottom: 126px;
   right: 0;
   width: 236px;
   padding: 11px 13px;
-  background: var(--warm-cream);
+  background: var(--warm-offwhite);
   color: var(--ink-black);
   border: 2.5px solid var(--ink-black);
   border-radius: 14px;
@@ -213,8 +191,8 @@ body {
   font-weight: 800;
   padding: 2px 7px;
   border-radius: 999px;
-  background: var(--studio-amber);
-  color: var(--ink-black);
+  background: var(--create-red);
+  color: var(--crisp-white);
   border: 2px solid var(--ink-black);
 }
 
@@ -236,7 +214,7 @@ body {
   font-size: 11.5px;
   font-weight: 600;
   color: var(--ink-black);
-  background: #FFFFFF;
+  background: var(--crisp-white);
   border: 2px solid var(--ink-black);
   border-radius: 8px;
   outline: none;
@@ -245,7 +223,7 @@ body {
 }
 
 .ui-input:focus {
-  border-color: var(--studio-amber);
+  border-color: var(--create-red);
 }
 
 .ui-input-sm {
@@ -276,9 +254,9 @@ body {
   box-shadow: none;
 }
 
-.ui-btn-amber {
-  background: var(--studio-amber);
-  color: var(--ink-black);
+.ui-btn-red {
+  background: var(--create-red);
+  color: var(--crisp-white);
 }
 
 .ui-btn-ghost {
@@ -296,7 +274,7 @@ body {
   padding: 4px 6px;
   font-size: 10.5px;
   font-weight: 700;
-  background: #FFFFFF;
+  background: var(--crisp-white);
   color: var(--ink-black);
   border: 2px solid var(--ink-black);
   border-radius: 8px;
@@ -304,7 +282,8 @@ body {
 }
 
 .mode-btn.active {
-  background: var(--studio-amber);
+  background: var(--matte-black);
+  color: var(--crisp-white);
 }
 
 .countdown-options {
@@ -323,15 +302,14 @@ body {
   padding: 3px 0;
   font-size: 10.5px;
   font-weight: 700;
-  background: #FFFFFF;
+  background: var(--crisp-white);
   border: 2px solid var(--ink-black);
   border-radius: 7px;
   cursor: pointer;
 }
 
 .preset-btn.active {
-  background: #FFF3CC;
-  border-color: var(--ink-black);
+  background: #FFE8EA;
 }
 
 .custom-mins-row {
@@ -350,8 +328,8 @@ body {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: var(--charcoal);
-  color: var(--studio-amber);
+  background: var(--matte-black);
+  color: var(--crisp-white);
   border: 2px solid var(--ink-black);
   box-shadow: 1.5px 1.5px 0 var(--ink-black);
   font-size: 12px;
@@ -372,7 +350,7 @@ body {
   transform: scale(1);
 }
 
-/* Active Task Pill Badge: Minimal Dark & Amber */
+/* Active Task Pill Badge (Matte Black & Create Media Red) */
 .task-pill {
   position: absolute;
   bottom: -24px;
@@ -382,8 +360,8 @@ body {
   gap: 6px;
   max-width: 215px;
   padding: 4px 9px;
-  background: var(--charcoal);
-  color: var(--studio-amber);
+  background: var(--matte-black);
+  color: var(--crisp-white);
   border: 2px solid var(--ink-black);
   border-radius: 999px;
   box-shadow: 2.5px 2.5px 0 var(--ink-black);
@@ -398,24 +376,24 @@ body {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--rec-red);
+  background: var(--create-red);
   border: 1.5px solid var(--ink-black);
   flex-shrink: 0;
 }
 
 .task-pill.paused .task-pill-dot {
-  background: var(--studio-amber);
+  background: var(--warm-offwhite);
 }
 
 .task-pill-name {
-  color: var(--brushed-silver);
+  color: var(--warm-offwhite);
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 90px;
 }
 
 .task-pill-clock {
-  color: var(--studio-amber);
+  color: var(--crisp-white);
   font-variant-numeric: tabular-nums;
 }
 
@@ -437,14 +415,14 @@ body {
   font-size: 10px;
   font-weight: 800;
   line-height: 1;
-  background: var(--studio-amber);
-  color: var(--ink-black);
+  background: var(--create-red);
+  color: var(--crisp-white);
   border: 1.5px solid var(--ink-black);
   border-radius: 50%;
   cursor: pointer;
 }
 
 .pill-icon-btn.pill-stop {
-  background: var(--brushed-silver);
+  background: var(--crisp-white);
   color: var(--ink-black);
 }

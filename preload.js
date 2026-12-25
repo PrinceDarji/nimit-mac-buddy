@@ -18,6 +18,16 @@ contextBridge.exposeInMainWorld('studioAPI', {
     ipcRenderer.on('typing-activity', handler);
     return () => ipcRenderer.removeListener('typing-activity', handler);
   },
+  onActivityTick: (callback) => {
+    const handler = (_event, payload) => callback(payload);
+    ipcRenderer.on('activity-tick', handler);
+    return () => ipcRenderer.removeListener('activity-tick', handler);
+  },
+  onTriggerReminder: (callback) => {
+    const handler = (_event, payload) => callback(payload);
+    ipcRenderer.on('trigger-reminder', handler);
+    return () => ipcRenderer.removeListener('trigger-reminder', handler);
+  },
   onCursorPosition: (callback) => {
     const handler = (_event, pos) => callback(pos);
     ipcRenderer.on('cursor-position', handler);

@@ -1,16 +1,27 @@
-const { app, BrowserWindow, Tray, Menu, ipcMain, screen, nativeImage } = require('electron');
+const { app, BrowserWindow, Tray, Menu, ipcMain, screen, nativeImage, powerMonitor } = require('electron');
 const path = require('path');
 const zlib = require('zlib');
 
 let mainWindow = null;
 let tray = null;
 let cursorInterval = null;
+let activityInterval = null;
+let reminderInterval = null;
 let uiohookModule = null;
+
+const WATER_INTERVAL_MS = 60 * 60 * 1000;   // 60 minutes
+const STRETCH_INTERVAL_MS = 90 * 60 * 1000; // 90 minutes
+const SLEEP_THRESHOLD_SEC = 300;            // 5 minutes
 
 let trayState = {
   remindersEnabled: true,
   muted: false
 };
+
+// Track active (non-sleeping) elapsed time in ms for unstoppable reminders
+let waterActiveMs = 0;
+let stretchActiveMs = 0;
+let lastReminderCheckAt = Date.now();
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
@@ -18,10 +29,10 @@ if (!gotLock) {
 }
 
 /**
- * Generates a crisp 32x32 RGBA PNG buffer of a vintage studio condenser mic
- * with amber studio accent and ON-AIR red LED dot for the system tray.
+ * Generates a crisp 32x32 RGBA PNG tray icon matching the Create Media
+ * monochrome chibi creator + red circular headphone ring (#E61E2A).
  */
-function createMicTrayIcon() {
+function createMediaTrayIcon() {
   const size = 32;
   const raw = Buffer.alloc(size * (1 + size * 4));
 
@@ -36,57 +47,56 @@ function createMicTrayIcon() {
   };
 
   for (let y = 0; y < size; y++) {
-    raw[y * (1 + size * 4)] = 0; // filter type 0
+    raw[y * (1 + size * 4)] = 0;
     for (let x = 0; x < size; x++) {
-      // Mic capsule head (top rounded capsule)
-      const headDx = (x - 15.5) / 7.5;
-      const headDy = (y - 11.5) / 7.5;
-      const headDist = headDx * headDx + headDy * headDy;
+      // Head circle centered at (15.5, 14.5)
+      const dx = x - 15.5;
+      const dy = y - 14.5;
+      const r2 = dx * dx + dy * dy;
 
-      // Mic lower body
-      const inBody = x >= 9 && x <= 22 && y >= 13 && y <= 24;
-      // Mic stand stem + base
-      const inStem = x >= 14 && x <= 17 && y >= 25 && y <= 27;
-      const inBase = x >= 10 && x <= 21 && y >= 28 && y <= 29;
+      // Left & right headphone ear-cups
+      const leftCup = (x - 5.5) * (x - 5.5) + (y - 15.5) * (y - 15.5);
+      const rightCup = (x - 25.5) * (x - 25.5) + (y - 15.5) * (y - 15.5);
 
-      if (headDist <= 1.0 && y <= 14) {
-        if (headDist > 0.72) {
+      // Hoodie shoulders
+      const inHoodie = y >= 22 && y <= 29 && Math.abs(x - 15.5) <= 9.5;
+
+      if (leftCup <= 20 || rightCup <= 20) {
+        if (leftCup <= 7 || rightCup <= 7) {
+          setPixel(x, y, 230, 30, 42, 255); // #E61E2A red circular ring
+        } else {
+          setPixel(x, y, 20, 20, 20, 255); // #141414 matte black cup
+        }
+      } else if (r2 <= 82) {
+        if (r2 > 62) {
           setPixel(x, y, 17, 17, 17, 255); // #111111 outline
-        } else if (y % 2 === 0 && x % 2 === 0) {
-          setPixel(x, y, 180, 180, 188, 255); // grille mesh
+        } else if (y < 12 || (y < 15 && (x < 11 || x > 20))) {
+          setPixel(x, y, 20, 20, 20, 255); // sleek dark parted hair
         } else {
-          setPixel(x, y, 228, 228, 231, 255); // #E4E4E7 brushed silver
+          setPixel(x, y, 255, 255, 255, 255); // #FFFFFF pale face
         }
-      } else if (inBody) {
-        const isEdge = x === 9 || x === 22 || y === 24;
-        if (isEdge) {
-          setPixel(x, y, 17, 17, 17, 255);
-        } else if (y === 14 || y === 15) {
-          setPixel(x, y, 255, 183, 3, 255); // #FFB703 amber ring
-        } else {
-          setPixel(x, y, 24, 24, 27, 255); // #18181B matte charcoal
-        }
-      } else if (inStem || inBase) {
-        setPixel(x, y, 17, 17, 17, 255);
+      } else if (inHoodie) {
+        setPixel(x, y, 20, 20, 20, 255); // #141414 hoodie
       }
     }
   }
 
-  // ON-AIR Red LED dot (#EF233C) on lower body
-  for (let y = 18; y <= 20; y++) {
-    for (let x = 14; x <= 16; x++) {
-      setPixel(x, y, 239, 35, 60, 255);
-    }
+  // Minimalist dark eyes
+  for (let y = 15; y <= 17; y++) {
+    setPixel(12, y, 17, 17, 17, 255);
+    setPixel(13, y, 17, 17, 17, 255);
+    setPixel(18, y, 17, 17, 17, 255);
+    setPixel(19, y, 17, 17, 17, 255);
   }
 
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(size, 0);
   ihdr.writeUInt32BE(size, 4);
-  ihdr[8] = 8;  // bit depth
-  ihdr[9] = 6;  // RGBA
-  ihdr[10] = 0; // compression
-  ihdr[11] = 0; // filter
-  ihdr[12] = 0; // interlace
+  ihdr[8] = 8;
+  ihdr[9] = 6;
+  ihdr[10] = 0;
+  ihdr[11] = 0;
+  ihdr[12] = 0;
 
   const idat = zlib.deflateSync(raw);
 
@@ -165,12 +175,48 @@ function createWindow() {
     });
   }, 50);
 
+  // Guaranteed primary global activity driver via Electron's built-in powerMonitor
+  activityInterval = setInterval(() => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    const idleSeconds = powerMonitor.getSystemIdleTime();
+    mainWindow.webContents.send('activity-tick', { idleSeconds });
+  }, 2000);
+
+  // Unstoppable main-process 60m Water & 90m Stretch reminders using Date.now() deltas
+  lastReminderCheckAt = Date.now();
+  reminderInterval = setInterval(() => {
+    const now = Date.now();
+    const delta = Math.max(0, Math.min(60000, now - lastReminderCheckAt));
+    lastReminderCheckAt = now;
+
+    if (!trayState.remindersEnabled || !mainWindow || mainWindow.isDestroyed()) return;
+
+    const idleSeconds = powerMonitor.getSystemIdleTime();
+    if (idleSeconds >= SLEEP_THRESHOLD_SEC) {
+      // Do not advance active-work reminder clocks while user is away/sleeping
+      return;
+    }
+
+    waterActiveMs += delta;
+    stretchActiveMs += delta;
+
+    if (stretchActiveMs >= STRETCH_INTERVAL_MS) {
+      stretchActiveMs = 0;
+      mainWindow.webContents.send('trigger-reminder', { type: 'stretch' });
+    } else if (waterActiveMs >= WATER_INTERVAL_MS) {
+      waterActiveMs = 0;
+      mainWindow.webContents.send('trigger-reminder', { type: 'water' });
+    }
+  }, 10000);
+
   mainWindow.on('closed', () => {
     mainWindow = null;
-    if (cursorInterval) {
-      clearInterval(cursorInterval);
-      cursorInterval = null;
-    }
+    if (cursorInterval) clearInterval(cursorInterval);
+    if (activityInterval) clearInterval(activityInterval);
+    if (reminderInterval) clearInterval(reminderInterval);
+    cursorInterval = null;
+    activityInterval = null;
+    reminderInterval = null;
   });
 }
 
@@ -178,24 +224,26 @@ function buildTrayMenu() {
   const loginSettings = app.getLoginItemSettings();
   const contextMenu = Menu.buildFromTemplate([
     {
-      label: 'Trigger Stage Mode',
-      click: () => mainWindow?.webContents.send('tray-action', 'stage_mode')
-    },
-    {
       label: 'Start Task Timer',
       click: () => mainWindow?.webContents.send('tray-action', 'start_task')
     },
     {
-      label: 'Test Water Break (90m)',
-      click: () => mainWindow?.webContents.send('tray-action', 'water_break')
+      label: 'Test Water Break (60m)',
+      click: () => {
+        waterActiveMs = 0;
+        mainWindow?.webContents.send('trigger-reminder', { type: 'water' });
+      }
     },
     {
-      label: 'Test Stretch Break (2h)',
-      click: () => mainWindow?.webContents.send('tray-action', 'stretch_break')
+      label: 'Test Stretch Break (90m)',
+      click: () => {
+        stretchActiveMs = 0;
+        mainWindow?.webContents.send('trigger-reminder', { type: 'stretch' });
+      }
     },
     { type: 'separator' },
     {
-      label: 'Smart Reminders (On/Off)',
+      label: 'Toggle Reminders',
       type: 'checkbox',
       checked: trayState.remindersEnabled,
       click: (item) => {
@@ -204,7 +252,7 @@ function buildTrayMenu() {
       }
     },
     {
-      label: 'Mute / Unmute Chimes',
+      label: 'Mute Chimes',
       type: 'checkbox',
       checked: trayState.muted,
       click: (item) => {
@@ -249,19 +297,18 @@ function buildTrayMenu() {
 }
 
 function createTray() {
-  let icon = createMicTrayIcon();
+  let icon = createMediaTrayIcon();
   if (process.platform === 'darwin') {
     icon = icon.resize({ width: 22, height: 22 });
   }
   tray = new Tray(icon);
-  tray.setToolTip('Create Media Studio Companion');
+  tray.setToolTip('Create Media Companion');
   buildTrayMenu();
 }
 
 /**
- * Privacy-safe global typing activity detector.
- * Only detects that a keydown event happened (never reads or logs keycodes/characters).
- * Falls back gracefully to in-app typing detection if uiohook-napi is unavailable.
+ * Optional supplementary global typing detector via uiohook-napi.
+ * powerMonitor.getSystemIdleTime() remains the guaranteed primary driver.
  */
 function setupGlobalTypingDetector() {
   try {
@@ -280,7 +327,6 @@ function setupGlobalTypingDetector() {
 
     uIOhook.start();
   } catch {
-    // Safe fallback: renderer still listens for in-app keydown events
     uiohookModule = null;
   }
 }
